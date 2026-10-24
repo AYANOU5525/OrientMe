@@ -6,3 +6,5 @@ dist/
 !.env.example
 # Statistiques anonymes de l'espace conseillers (propres à chaque serveur)
 server/data/
+# Vidéos de démonstration (trop lourdes pour le dépôt)
+presentation/*.webm

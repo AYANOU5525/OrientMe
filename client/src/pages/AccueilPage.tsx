@@ -211,7 +211,7 @@ export const AccueilPage: React.FC<AccueilPageProps> = ({ onStart, onReprendre, 
       <footer className="footer">
         <div className="footer-inner">
           <p>
-            Orienteme — Orientation post-BAC au Togo · <a className="footer-lien" href="#conseillers">Espace conseillers</a>
+            Orienteme — Hackathon Togo 2026 · <a className="footer-lien" href="#conseillers">Espace conseillers</a>
           </p>
           <p className="footer-note">
             Les recommandations sont indicatives et ne remplacent pas un conseiller d'orientation professionnel.
