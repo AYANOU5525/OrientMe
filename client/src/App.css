@@ -1137,7 +1137,6 @@ ul { list-style: none; }
   font-weight: 600;
 }
 .reprendre:hover { background: rgba(22, 184, 166, 0.18); }
-.footer-lien { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* ========================================================
    ÉTABLISSEMENTS

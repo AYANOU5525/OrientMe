@@ -3,7 +3,6 @@ import { AccueilPage } from './pages/AccueilPage';
 import { FormulaireOrientation } from './pages/FormulaireOrientation';
 import { ResultatsPage } from './pages/ResultatsPage';
 import { PreparationPage } from './pages/PreparationPage';
-import { ConseillersPage } from './pages/ConseillersPage';
 import { LoadingScreen } from './components/LoadingScreen';
 import { ErrorCard } from './components/ErrorCard';
 import { soumettreOrientation, demanderPlanRentree, ErreurOrientation } from './services/api';
@@ -70,8 +69,6 @@ function versDemande(data: DonneesFormulaire): DemandeOrientation {
   };
 }
 
-const estEspaceConseillers = () => window.location.hash === '#conseillers';
-
 function App() {
   const [etape, setEtape] = useState<EtapeApp>('accueil');
   const [action, setAction] = useState<Action>('orientation');
@@ -86,7 +83,6 @@ function App() {
   const [plan, setPlan] = useState<PlanRentree | null>(null);
   // Session trouvée au chargement de la page ; remplacée par la session en cours dès qu'il y a des résultats
   const [sessionInitiale, setSessionInitiale] = useState<Session | null>(lireSession);
-  const [conseillers, setConseillers] = useState(estEspaceConseillers);
 
   const sessionSauvegardee: Session | null =
     resultats && dernierProfil ? { prenom, dernierProfil, resultats, filiereChoisie, plan } : sessionInitiale;
@@ -95,13 +91,6 @@ function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [etape]);
-
-  // L'espace conseillers s'ouvre avec l'adresse …/#conseillers
-  useEffect(() => {
-    const surChangement = () => setConseillers(estEspaceConseillers());
-    window.addEventListener('hashchange', surChangement);
-    return () => window.removeEventListener('hashchange', surChangement);
-  }, []);
 
   // Sauvegarde automatique des derniers résultats dans ce navigateur
   useEffect(() => {
@@ -206,14 +195,6 @@ function App() {
 
   // Réessayer est inutile tant que la clé API n'est pas configurée
   const peutReessayer = erreur.code !== 'AI_NOT_CONFIGURED';
-
-  if (conseillers) {
-    return (
-      <div className="app-root">
-        <ConseillersPage onRetour={() => { window.location.hash = ''; }} />
-      </div>
-    );
-  }
 
   return (
     <div className="app-root">

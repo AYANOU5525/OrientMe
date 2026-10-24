@@ -5,7 +5,8 @@ import { getStatistiques, ErreurOrientation } from '../services/api';
 import type { Statistiques } from '../types';
 
 interface ConseillersPageProps {
-  onRetour: () => void;
+  // Absent sur la page d'administration séparée (/admin/), qui n'a pas de lien vers le site
+  onRetour?: () => void;
 }
 
 const CLE_MOT_DE_PASSE = 'orienteme:conseillers';
@@ -236,11 +237,13 @@ export const ConseillersPage: React.FC<ConseillersPageProps> = ({ onRetour }) =>
           </>
         )}
 
-        <div className="resultats-actions mt-4">
-          <button className="btn btn-ghost" onClick={onRetour}>
-            <ArrowLeft size={16} /> Retour à l'accueil
-          </button>
-        </div>
+        {onRetour && (
+          <div className="resultats-actions mt-4">
+            <button className="btn btn-ghost" onClick={onRetour}>
+              <ArrowLeft size={16} /> Retour à l'accueil
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -83,7 +83,7 @@ Le fichier `render.yaml` décrit un service unique : le serveur Express distribu
 
 À savoir sur l'offre gratuite de Render :
 - le service s'endort après 15 minutes sans visite ; le premier chargement suivant prend environ une minute ;
-- le disque n'est pas conservé entre deux déploiements : les statistiques de l'espace conseillers repartent de zéro à chaque mise à jour (un disque persistant payant ou une base de données règle ce point).
+- l'offre gratuite n'a pas de stockage permanent : les statistiques de l'espace conseillers sont **effacées chaque fois que le service s'endort** (après 15 minutes sans visite) et à chaque mise à jour. Pour les conserver, il faut une base de données hébergée, ou une offre payante avec disque persistant.
 
 En local, la même version de production se lance avec `npm run build` puis `npm start` (http://localhost:3001).
 
@@ -127,7 +127,14 @@ Trois tâches utilisent le même moteur (`server/src/services/gemini.ts`) : l'**
 
 ## 📊 Espace conseillers
 
-Adresse : `…/#conseillers` (lien « Espace conseillers » en bas de la page d'accueil), protégé par `ADMIN_TOKEN`.
+Réservé à l'équipe et aux conseillers partenaires, protégé par le mot de passe `ADMIN_TOKEN`. **Il ne fait pas partie du site des élèves** : aucun lien n'y mène, et son code n'est pas envoyé aux élèves. Deux accès :
+
+- **Page d'administration** : `http://localhost:5173/admin/` en développement, `https://<ton-site>.onrender.com/admin/` en ligne (page exclue des moteurs de recherche).
+- **Terminal**, sans navigateur :
+  ```powershell
+  npm run stats                                             # données de ce serveur (server/data/stats.jsonl)
+  npm run stats -- --url https://<ton-site>.onrender.com    # données du site en ligne (ADMIN_TOKEN dans server/.env)
+  ```
 
 Il affiche le nombre d'orientations et de plans de rentrée, la part d'élèves qui jugent les recommandations utiles (avis 👍/👎 en bas des résultats), les orientations par jour, les filières les plus recommandées et les plus choisies, les séries du BAC et les domaines d'intérêt. **Aucune donnée personnelle n'est enregistrée** : ni prénom, ni notes, ni texte libre — seulement la série du BAC, les domaines cochés et les identifiants de filières.
 
@@ -139,10 +146,13 @@ Il affiche le nombre d'orientations et de plans de rentrée, la part d'élèves 
 OrientMe/
 ├── render.yaml                    # Déploiement Render (un seul service)
 ├── client/                        # Frontend React + Vite
+│   ├── index.html                 # Site des élèves
+│   ├── admin/index.html           # Page d'administration (/admin/), compilée à part
 │   └── src/
-│       ├── components/            # Logo, Navbar, ProgressBar, LoadingScreen, ErrorCard,
+│       ├── main.tsx · admin.tsx   # Points d'entrée des deux pages
+│       ├── components/            # Logo, Navbar, ProgressBar, LoadingScreen, ErrorCard, AvisUtilite,
 │       │                          # ListeEtablissements, ComparateurFilieres, ChatOrienteme
-│       ├── pages/                 # Accueil, Formulaire (4 étapes), Résultats, Préparation, Conseillers
+│       ├── pages/                 # Accueil, Formulaire (4 étapes), Résultats, Préparation, Conseillers (admin)
 │       ├── services/
 │       │   ├── api.ts             # Appels API + traduction des erreurs serveur
 │       │   └── partage.ts         # Textes et lien de partage WhatsApp
@@ -163,7 +173,9 @@ OrientMe/
     │   │   ├── prompt.ts          # Consignes et prompts des trois tâches
     │   │   ├── parsing.ts         # Extraction, validation et enrichissement
     │   │   ├── stats.ts           # Statistiques anonymes
+    │   │   ├── rapport.ts         # Rapport texte des statistiques (terminal)
     │   │   └── exemple.fixture.ts # Réponses de référence pour les tests (hors build)
+    │   ├── scripts/stats.ts       # Commande « npm run stats »
     │   ├── data/
     │   │   ├── filieres.json      # Catalogue des 23 filières
     │   │   └── etablissements.json # Écoles du Togo, avec sources
@@ -222,6 +234,6 @@ Les tests (`server/src/**/*.test.ts`, runner natif de Node) simulent l'API : bas
 
 ---
 
-## 🏆 Hackathon Togo 2026
+## 🏆 Github Dev days Oct2026
 
-Projet réalisé dans le cadre d'un hackathon au Togo pour aider les nouveaux bacheliers à s'orienter vers les filières universitaires et professionnelles adaptées à leur profil.
+Projet réalisé dans le cadre des Github Dev days Oct2026, au Togo, pour aider les nouveaux bacheliers à s'orienter vers les filières universitaires et professionnelles adaptées à leur profil.
