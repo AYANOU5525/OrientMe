@@ -1,5 +1,5 @@
 // Statistiques de l'espace conseillers dans le terminal, sans passer par le site
-//   npm run stats                                   → fichier local (server/data/stats.jsonl)
+//   npm run stats                                   → Firestore si configuré, sinon fichier local
 //   npm run stats -- --url https://ton-site.onrender.com → site en ligne (ADMIN_TOKEN requis)
 import { config } from '../config';
 import { formaterRapport } from '../services/rapport';

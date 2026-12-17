@@ -47,6 +47,7 @@ export const config = {
   // Mot de passe de l'espace conseillers ; vide = espace désactivé
   adminToken: process.env.ADMIN_TOKEN?.trim() ?? '',
   statsFile: process.env.STATS_FILE?.trim() || join(__dirname, '../data/stats.jsonl'),
+  firebaseServiceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim() ?? '',
   // Derrière un hébergeur (Render, Railway…), l'IP du visiteur vient de l'en-tête X-Forwarded-For
   trustProxy: process.env.TRUST_PROXY === '1',
   corsOrigins: parseList(

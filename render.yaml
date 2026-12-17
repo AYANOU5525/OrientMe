@@ -22,6 +22,9 @@ services:
       # Mot de passe de l'espace conseillers, généré par Render (visible dans Environment)
       - key: ADMIN_TOKEN
         generateValue: true
+      # JSON du compte de service Firebase (Firestore), à créer dans Firebase Console
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
       # Render est un proxy : sans cela, tous les visiteurs partageraient la même limite de requêtes
       - key: TRUST_PROXY
         value: "1"
