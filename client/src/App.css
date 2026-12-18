@@ -46,6 +46,7 @@ body {
   color: var(--color-text);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 a { text-decoration: none; color: inherit; }
 button { cursor: pointer; border: none; background: none; font-family: inherit; }
@@ -1398,6 +1399,17 @@ ul { list-style: none; }
 }
 
 @media (max-width: 640px) {
+  body { font-size: 15px; }
+  img, svg, video, canvas { max-width: 100%; }
+  .hero-section { width: 100%; padding: 44px 16px 36px; gap: 32px; }
+  .hero-title { font-size: 2.15rem; overflow-wrap: anywhere; }
+  .hero-subtitle { font-size: 1rem; margin-bottom: 28px; }
+  .hero-badge { max-width: 100%; white-space: normal; }
+  .section-how, .section-avantages, .section-cta { padding: 56px 16px; }
+  .section-header { margin-bottom: 36px; }
+  .step-card, .avantage-card { min-width: 0; }
+  .cta-box { min-width: 0; }
+  .footer { padding-inline: 16px; }
   .formulaire-container { padding: 24px 20px; }
   .navbar-links .nav-link { display: none; }
   .navbar-inner { padding: 0 16px; gap: 12px; }
