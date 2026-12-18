@@ -26,7 +26,7 @@ export function extractJson(text: string): unknown {
 }
 
 // Extrait puis valide le JSON ; `reason` est renvoyée au modèle pour qu'il corrige sa réponse
-function parseJson<T>(text: string | undefined, schema: z.ZodType<T, z.ZodTypeDef, unknown>): ValidationResult<T> {
+function parseJson<T>(text: string | undefined, schema: z.ZodType<T>): ValidationResult<T> {
   if (!text?.trim()) return { ok: false, reason: 'la réponse est vide' };
 
   let raw: unknown;
