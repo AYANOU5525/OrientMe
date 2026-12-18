@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin/
 
-Sitemap: https://orientme.onrender.com/sitemap.xml
+Sitemap: https://orientme.onrender.com/sitemap-index.xml
