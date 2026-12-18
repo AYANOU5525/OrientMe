@@ -1,27 +1,103 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AccueilPage } from './pages/AccueilPage';
 import { FormulaireOrientation } from './pages/FormulaireOrientation';
 import { ResultatsPage } from './pages/ResultatsPage';
+import { PreparationPage } from './pages/PreparationPage';
 import { LoadingScreen } from './components/LoadingScreen';
 import { ErrorCard } from './components/ErrorCard';
-import { soumettreOrientation, getDemo, ErreurOrientation } from './services/api';
+import { soumettreOrientation, demanderPlanRentree, ErreurOrientation } from './services/api';
 import type { CodeErreur } from './services/api';
-import type { ResultatOrientation, DonneesFormulaire } from './types';
+import { QUESTIONS_PERSONNALITE } from './types';
+import type {
+  ResultatOrientation,
+  DonneesFormulaire,
+  DemandeOrientation,
+  PlanRentree,
+  Recommandation,
+} from './types';
 import './App.css';
 
-type EtapeApp = 'accueil' | 'formulaire' | 'chargement' | 'resultats' | 'erreur';
+type EtapeApp = 'accueil' | 'formulaire' | 'chargement' | 'resultats' | 'preparation' | 'erreur';
+
+// Action à relancer avec « Réessayer » : l'orientation ou le plan de rentrée
+type Action = 'orientation' | 'preparation';
+
+// Derniers résultats, gardés dans ce navigateur uniquement pour survivre à un rechargement de la page
+interface Session {
+  prenom: string;
+  dernierProfil: DonneesFormulaire;
+  resultats: ResultatOrientation;
+  filiereChoisie: Recommandation | null;
+  plan: PlanRentree | null;
+}
+
+const CLE_SESSION = 'orienteme:session';
+
+function lireSession(): Session | null {
+  try {
+    const session = JSON.parse(localStorage.getItem(CLE_SESSION) ?? 'null') as Session | null;
+    return Array.isArray(session?.resultats?.recommandations) && session?.dernierProfil ? session : null;
+  } catch {
+    return null;
+  }
+}
+
+function ecrireSession(session: Session | null) {
+  try {
+    if (session) localStorage.setItem(CLE_SESSION, JSON.stringify(session));
+    else localStorage.removeItem(CLE_SESSION);
+  } catch {
+    // Stockage indisponible (navigation privée, quota) : l'application fonctionne sans
+  }
+}
+
+function versDemande(data: DonneesFormulaire): DemandeOrientation {
+  const autreCompetence = data.competences.autreCompetence.trim();
+  return {
+    serieBAC: data.profil.serieBAC,
+    notes: data.profil.notes,
+    competences: autreCompetence
+      ? [...data.competences.competences, autreCompetence]
+      : data.competences.competences,
+    domainesInteret: data.aspirations.domainesInteret,
+    metierSouhaite: data.aspirations.metierSouhaite,
+    loisirs: data.aspirations.loisirs,
+    preferenceFormation: data.aspirations.preferenceFormation,
+    personnalite: QUESTIONS_PERSONNALITE.filter((q) => data.personnalite?.[q.id]).map(
+      (q) => `${q.question} ${data.personnalite[q.id]}`
+    ),
+  };
+}
 
 function App() {
   const [etape, setEtape] = useState<EtapeApp>('accueil');
+  const [action, setAction] = useState<Action>('orientation');
   const [resultats, setResultats] = useState<ResultatOrientation | null>(null);
-  const [modele, setModele] = useState<string | undefined>();
   const [prenom, setPrenom] = useState('');
-  const [isDemo, setIsDemo] = useState(false);
   const [erreur, setErreur] = useState<{ message: string; code: CodeErreur }>({
     message: '',
     code: 'UNKNOWN',
   });
   const [dernierProfil, setDernierProfil] = useState<DonneesFormulaire | null>(null);
+  const [filiereChoisie, setFiliereChoisie] = useState<Recommandation | null>(null);
+  const [plan, setPlan] = useState<PlanRentree | null>(null);
+  // Session trouvée au chargement de la page ; remplacée par la session en cours dès qu'il y a des résultats
+  const [sessionInitiale, setSessionInitiale] = useState<Session | null>(lireSession);
+
+  const sessionSauvegardee: Session | null =
+    resultats && dernierProfil ? { prenom, dernierProfil, resultats, filiereChoisie, plan } : sessionInitiale;
+
+  // Chaque nouvel écran s'affiche depuis le haut
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [etape]);
+
+  // Sauvegarde automatique des derniers résultats dans ce navigateur
+  useEffect(() => {
+    if (resultats && dernierProfil) {
+      ecrireSession({ prenom, dernierProfil, resultats, filiereChoisie, plan });
+    }
+  }, [prenom, dernierProfil, resultats, filiereChoisie, plan]);
 
   const afficherErreur = (error: unknown) => {
     if (error instanceof ErreurOrientation) {
@@ -35,66 +111,85 @@ function App() {
   const handleSubmitFormulaire = async (data: DonneesFormulaire) => {
     setPrenom(data.profil.prenom);
     setDernierProfil(data);
+    setAction('orientation');
     setEtape('chargement');
-    setIsDemo(false);
-
-    const autreCompetence = data.competences.autreCompetence.trim();
 
     try {
-      const response = await soumettreOrientation({
-        serieBAC: data.profil.serieBAC,
-        notes: data.profil.notes,
-        competences: autreCompetence
-          ? [...data.competences.competences, autreCompetence]
-          : data.competences.competences,
-        domainesInteret: data.aspirations.domainesInteret,
-        metierSouhaite: data.aspirations.metierSouhaite,
-        loisirs: data.aspirations.loisirs,
-        preferenceFormation: data.aspirations.preferenceFormation,
-      });
-
+      const response = await soumettreOrientation(versDemande(data));
       setResultats(response.data);
-      setModele(response.model);
+      setFiliereChoisie(null);
+      setPlan(null);
       setEtape('resultats');
+    } catch (error: unknown) {
+      afficherErreur(error);
+    }
+  };
+
+  // L'étudiant a choisi sa filière : l'IA lui prépare un plan pour la rentrée
+  const handleChoisirFiliere = async (recommandation: Recommandation) => {
+    // Sans profil en mémoire, le plan ne peut pas être personnalisé : retour au formulaire
+    if (!dernierProfil) {
+      setEtape('formulaire');
+      return;
+    }
+    // Plan déjà généré pour cette filière : pas de nouvel appel à l'IA
+    if (plan?.filiereId === recommandation.filiereId) {
+      setEtape('preparation');
+      return;
+    }
+    setFiliereChoisie(recommandation);
+    setAction('preparation');
+    setEtape('chargement');
+
+    try {
+      const response = await demanderPlanRentree({
+        profil: versDemande(dernierProfil),
+        filiereId: recommandation.filiereId,
+        competencesARenforcer: recommandation.competencesARenforcer.slice(0, 5),
+      });
+      setPlan(response.data);
+      setEtape('preparation');
     } catch (error: unknown) {
       afficherErreur(error);
     }
   };
 
   const handleReessayer = () => {
-    if (dernierProfil) {
+    if (action === 'preparation' && filiereChoisie) {
+      handleChoisirFiliere(filiereChoisie);
+    } else if (dernierProfil) {
       handleSubmitFormulaire(dernierProfil);
     } else {
       setEtape('formulaire');
     }
   };
 
-  const handleVoirDemo = async () => {
-    setEtape('chargement');
-    try {
-      const response = await getDemo();
-      setResultats(response.data);
-      setModele(undefined);
-      setPrenom('Kofi');
-      setIsDemo(true);
-      setEtape('resultats');
-    } catch (error: unknown) {
-      afficherErreur(error);
-    }
+  // Reprend les derniers résultats sauvegardés dans ce navigateur
+  const handleReprendre = () => {
+    if (!sessionSauvegardee) return;
+    setPrenom(sessionSauvegardee.prenom);
+    setDernierProfil(sessionSauvegardee.dernierProfil);
+    setResultats(sessionSauvegardee.resultats);
+    setFiliereChoisie(sessionSauvegardee.filiereChoisie);
+    setPlan(sessionSauvegardee.plan);
+    setEtape('resultats');
   };
 
   const handleRecommencer = () => {
     setResultats(null);
+    setPlan(null);
+    setFiliereChoisie(null);
     setPrenom('');
-    setIsDemo(false);
     setDernierProfil(null);
+    ecrireSession(null);
+    setSessionInitiale(null);
     setEtape('accueil');
   };
 
   // Retour au formulaire, pré-rempli avec les dernières réponses
   const handleModifier = () => {
     setResultats(null);
-    setIsDemo(false);
+    setPlan(null);
     setEtape('formulaire');
   };
 
@@ -104,7 +199,11 @@ function App() {
   return (
     <div className="app-root">
       {etape === 'accueil' && (
-        <AccueilPage onStart={() => setEtape('formulaire')} />
+        <AccueilPage
+          onStart={() => setEtape('formulaire')}
+          onReprendre={sessionSauvegardee ? handleReprendre : undefined}
+          prenomSauvegarde={sessionSauvegardee?.prenom}
+        />
       )}
 
       {etape === 'formulaire' && (
@@ -115,22 +214,23 @@ function App() {
         />
       )}
 
-      {etape === 'chargement' && <LoadingScreen />}
+      {etape === 'chargement' && <LoadingScreen variante={action} />}
 
       {etape === 'erreur' && (
         <div className="error-page">
           <ErrorCard
             message={erreur.message}
             onRetry={peutReessayer ? handleReessayer : undefined}
-            onDemo={handleVoirDemo}
-            showDemo={true}
           />
-          <button
-            className="btn btn-ghost mt-4"
-            onClick={() => setEtape('accueil')}
-          >
-            ← Retour à l'accueil
-          </button>
+          {action === 'preparation' && resultats ? (
+            <button className="btn btn-ghost mt-4" onClick={() => setEtape('resultats')}>
+              ← Revenir à mes recommandations
+            </button>
+          ) : (
+            <button className="btn btn-ghost mt-4" onClick={() => setEtape('accueil')}>
+              ← Retour à l'accueil
+            </button>
+          )}
         </div>
       )}
 
@@ -138,10 +238,19 @@ function App() {
         <ResultatsPage
           prenom={prenom}
           resultats={resultats}
-          modele={modele}
-          isDemo={isDemo}
+          demande={dernierProfil ? versDemande(dernierProfil) : undefined}
+          onChoisir={handleChoisirFiliere}
           onRecommencer={handleRecommencer}
           onModifier={handleModifier}
+        />
+      )}
+
+      {etape === 'preparation' && plan && (
+        <PreparationPage
+          prenom={prenom}
+          plan={plan}
+          onRetourResultats={() => setEtape('resultats')}
+          onRecommencer={handleRecommencer}
         />
       )}
     </div>

@@ -7,14 +7,18 @@ import {
   Star,
   CheckCircle,
   ArrowRight,
+  History,
 } from 'lucide-react';
 import { Navbar } from '../components/Navbar';
 
 interface AccueilPageProps {
   onStart: () => void;
+  // Présent quand des résultats sont sauvegardés dans ce navigateur
+  onReprendre?: () => void;
+  prenomSauvegarde?: string;
 }
 
-export const AccueilPage: React.FC<AccueilPageProps> = ({ onStart }) => {
+export const AccueilPage: React.FC<AccueilPageProps> = ({ onStart, onReprendre, prenomSauvegarde }) => {
   const etapes = [
     {
       numero: '01',
@@ -94,6 +98,14 @@ export const AccueilPage: React.FC<AccueilPageProps> = ({ onStart }) => {
               Comment ça marche ?
             </button>
           </div>
+
+          {onReprendre && (
+            <button className="reprendre" onClick={onReprendre}>
+              <History size={16} />
+              {prenomSauvegarde ? `${prenomSauvegarde}, revois` : 'Revois'} tes derniers résultats
+              <ArrowRight size={14} />
+            </button>
+          )}
         </div>
 
         <div className="hero-visual">
@@ -160,7 +172,7 @@ export const AccueilPage: React.FC<AccueilPageProps> = ({ onStart }) => {
       <section className="section-avantages">
         <div className="section-container">
           <div className="section-header">
-            <h2 className="section-title">Pourquoi OrientaTogo AI ?</h2>
+            <h2 className="section-title">Pourquoi Orienteme ?</h2>
           </div>
 
           <div className="avantages-grid">
@@ -198,7 +210,7 @@ export const AccueilPage: React.FC<AccueilPageProps> = ({ onStart }) => {
       {/* FOOTER */}
       <footer className="footer">
         <div className="footer-inner">
-          <p>OrientaTogo AI — Hackathon Togo 2024 · Propulsé par Gemma via l'API Google Gemini</p>
+          <p>Orienteme — Github Dev days Oct2026</p>
           <p className="footer-note">
             Les recommandations sont indicatives et ne remplacent pas un conseiller d'orientation professionnel.
           </p>

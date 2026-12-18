@@ -1,21 +1,22 @@
 {
-  "name": "orientatogo-ai",
+  "name": "orienteme",
   "version": "1.0.0",
-  "description": "OrientaTogo AI — Orientation post-BAC par IA pour le Togo",
+  "description": "Orienteme — Orientation post-BAC par IA pour le Togo",
   "scripts": {
     "dev:client": "cd client && npm run dev",
     "dev:server": "cd server && npm run dev",
-    "install:all": "cd client && npm install && cd ../server && npm install",
+    "install:all": "npm ci --prefix client && npm ci --prefix server",
     "build": "cd server && npm run build && cd ../client && npm run build",
-    "test": "cd server && npm test"
+    "test": "cd server && npm test",
+    "start": "cd server && npm start",
+    "stats": "cd server && npm run stats --"
   },
   "keywords": [
     "orientation",
     "togo",
     "edtech",
     "gemini",
-    "gemma",
     "ia"
   ],
-  "author": "OrientaTogo AI Team"
+  "author": "Orienteme Team"
 }

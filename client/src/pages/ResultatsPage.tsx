@@ -13,17 +13,25 @@ import {
   Star,
   X,
   BookOpen,
-  Cpu,
+  GraduationCap,
+  Building2,
+  Share2,
 } from 'lucide-react';
-import type { ResultatOrientation, Recommandation } from '../types';
+import type { DemandeOrientation, ResultatOrientation, Recommandation } from '../types';
 import { Logo } from '../components/Logo';
+import { ListeEtablissements } from '../components/ListeEtablissements';
+import { ComparateurFilieres } from '../components/ComparateurFilieres';
+import { ChatOrienteme } from '../components/ChatOrienteme';
+import { AvisUtilite } from '../components/AvisUtilite';
+import { partagerSurWhatsApp, texteResultats } from '../services/partage';
 
 interface ResultatsPageProps {
   prenom: string;
   resultats: ResultatOrientation;
-  // Modèle ayant généré l'analyse (absent en mode démonstration)
-  modele?: string;
-  isDemo: boolean;
+  // Profil envoyé à l'IA : contexte de la discussion et notes du comparateur (absent si inconnu)
+  demande?: DemandeOrientation;
+  // Filière retenue par l'étudiant : déclenche le plan de rentrée
+  onChoisir: (recommandation: Recommandation) => void;
   onRecommencer: () => void;
   onModifier: () => void;
 }
@@ -31,9 +39,10 @@ interface ResultatsPageProps {
 interface ModalProps {
   recommandation: Recommandation;
   onClose: () => void;
+  onChoisir: () => void;
 }
 
-const DetailModal: React.FC<ModalProps> = ({ recommandation, onClose }) => {
+const DetailModal: React.FC<ModalProps> = ({ recommandation, onClose, onChoisir }) => {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -68,6 +77,11 @@ const DetailModal: React.FC<ModalProps> = ({ recommandation, onClose }) => {
               {recommandation.prerequis && (
                 <p className="modal-text modal-prerequis">
                   <strong>Prérequis :</strong> {recommandation.prerequis}
+                </p>
+              )}
+              {recommandation.duree && (
+                <p className="modal-text modal-prerequis">
+                  <strong>Durée :</strong> {recommandation.duree}
                 </p>
               )}
             </section>
@@ -105,6 +119,15 @@ const DetailModal: React.FC<ModalProps> = ({ recommandation, onClose }) => {
             </div>
           </section>
 
+          {recommandation.etablissements && recommandation.etablissements.length > 0 && (
+            <section className="modal-section">
+              <h4 className="modal-section-title">
+                <Building2 size={16} /> Où étudier au Togo
+              </h4>
+              <ListeEtablissements etablissements={recommandation.etablissements} />
+            </section>
+          )}
+
           <section className="modal-section conseil-section">
             <h4 className="modal-section-title">
               <Shield size={16} /> Conseil personnalisé
@@ -118,8 +141,11 @@ const DetailModal: React.FC<ModalProps> = ({ recommandation, onClose }) => {
         </div>
 
         <div className="modal-footer">
-          <button className="btn btn-primary" onClick={onClose}>
+          <button className="btn btn-outline" onClick={onClose}>
             Fermer
+          </button>
+          <button className="btn btn-accent" onClick={onChoisir}>
+            <GraduationCap size={16} /> Je choisis cette filière
           </button>
         </div>
       </div>
@@ -131,7 +157,8 @@ const RecommandationCard: React.FC<{
   recommandation: Recommandation;
   rang: number;
   onVoirDetail: () => void;
-}> = ({ recommandation, rang, onVoirDetail }) => {
+  onChoisir: () => void;
+}> = ({ recommandation, rang, onVoirDetail, onChoisir }) => {
   const [expanded, setExpanded] = useState(false);
 
   const rangLabels: Record<number, { label: string; class: string }> = {
@@ -205,9 +232,14 @@ const RecommandationCard: React.FC<{
             <><ChevronDown size={16} /> Aperçu rapide</>
           )}
         </button>
-        <button className="btn btn-primary btn-sm" onClick={onVoirDetail}>
-          Voir les détails
-        </button>
+        <div className="rec-card-actions">
+          <button className="btn btn-outline btn-sm" onClick={onVoirDetail}>
+            Voir les détails
+          </button>
+          <button className="btn btn-accent btn-sm" onClick={onChoisir}>
+            <GraduationCap size={14} /> Je choisis cette filière
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -216,8 +248,8 @@ const RecommandationCard: React.FC<{
 export const ResultatsPage: React.FC<ResultatsPageProps> = ({
   prenom,
   resultats,
-  modele,
-  isDemo,
+  demande,
+  onChoisir,
   onRecommencer,
   onModifier,
 }) => {
@@ -229,13 +261,6 @@ export const ResultatsPage: React.FC<ResultatsPageProps> = ({
 
   return (
     <div className="resultats-page">
-      {isDemo && (
-        <div className="demo-banner">
-          <AlertTriangle size={18} />
-          <strong>Mode Démonstration</strong> — Ce résultat utilise un profil fictif (Kofi, BAC C). Il ne représente pas une analyse IA en temps réel.
-        </div>
-      )}
-
       <div className="resultats-container">
         {/* Header résultats */}
         <div className="resultats-header print-header">
@@ -245,13 +270,8 @@ export const ResultatsPage: React.FC<ResultatsPageProps> = ({
               {prenom ? `${prenom}, voici` : 'Voici'} les pistes qui correspondent à ton profil
             </h1>
             <p className="resultats-subtitle">
-              OrientaTogo AI a analysé ton profil complet pour te proposer trois orientations adaptées.
+              Orienteme a analysé ton profil complet pour te proposer trois orientations adaptées.
             </p>
-            {modele && (
-              <p className="resultats-model">
-                <Cpu size={14} /> Analyse générée par {modele} via l'API Google Gemini
-              </p>
-            )}
           </div>
         </div>
 
@@ -290,6 +310,9 @@ export const ResultatsPage: React.FC<ResultatsPageProps> = ({
         {/* Recommandations */}
         <div className="recommandations-section">
           <h2 className="recommandations-title">Tes trois recommandations</h2>
+          <p className="recommandations-hint no-print">
+            Choisis la filière qui te correspond le mieux : nous te dirons ce que tu dois maîtriser avant la rentrée.
+          </p>
           <div className="recommandations-grid">
             {resultats.recommandations.map((rec, i) => (
               <RecommandationCard
@@ -297,10 +320,13 @@ export const ResultatsPage: React.FC<ResultatsPageProps> = ({
                 recommandation={rec}
                 rang={i + 1}
                 onVoirDetail={() => setModalRec(rec)}
+                onChoisir={() => onChoisir(rec)}
               />
             ))}
           </div>
         </div>
+
+        <ComparateurFilieres recommandations={resultats.recommandations} notes={demande?.notes} />
 
         {/* Conseil général */}
         <div className="conseil-general-card">
@@ -309,6 +335,10 @@ export const ResultatsPage: React.FC<ResultatsPageProps> = ({
           </h2>
           <p className="conseil-text">{resultats.conseilGeneral}</p>
         </div>
+
+        {demande && <ChatOrienteme demande={demande} recommandations={resultats.recommandations} />}
+
+        <AvisUtilite />
 
         {/* Avertissement */}
         <div className="disclaimer-card">
@@ -329,6 +359,9 @@ export const ResultatsPage: React.FC<ResultatsPageProps> = ({
           <button className="btn btn-outline" onClick={handlePrint}>
             <Printer size={16} /> Imprimer mes résultats
           </button>
+          <button className="btn btn-whatsapp" onClick={() => partagerSurWhatsApp(texteResultats(prenom, resultats))}>
+            <Share2 size={16} /> Partager sur WhatsApp
+          </button>
         </div>
       </div>
 
@@ -337,6 +370,7 @@ export const ResultatsPage: React.FC<ResultatsPageProps> = ({
         <DetailModal
           recommandation={modalRec}
           onClose={() => setModalRec(null)}
+          onChoisir={() => onChoisir(modalRec)}
         />
       )}
     </div>
